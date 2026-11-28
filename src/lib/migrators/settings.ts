@@ -2,12 +2,12 @@
  * Settings 迁移器（包含 Hooks 和 Permissions）
  */
 
-import type { ToolConfig, ToolKey } from '../config'
-import type { MigrateOptions, MigrationStats } from './types'
 import chalk from 'chalk'
+import type { ToolConfig, ToolKey } from '../config'
 import { deepMerge } from '../utils/deepMerge'
 import { fileExists, readJSONFile, writeJSONFile } from '../utils/file'
 import { BaseMigrator } from './base'
+import type { MigrateOptions, MigrationStats } from './types'
 
 /**
  * Settings 迁移器类
@@ -18,8 +18,7 @@ export class SettingsMigrator extends BaseMigrator {
   }
 
   async migrate(): Promise<MigrationStats> {
-    if (!(await fileExists(this.sourceDir)))
-      return { success: 0, skipped: 0, error: 0, errors: [] }
+    if (!(await fileExists(this.sourceDir))) return { success: 0, skipped: 0, error: 0, errors: [] }
     return super.migrate()
   }
 

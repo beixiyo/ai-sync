@@ -4,9 +4,9 @@
  * Claude command（`~/.claude/commands/*.md`）→ Gemini/IFlow prompt（TOML 格式）
  */
 
+import { stringify as tomlStringify } from '@iarna/toml'
 import { readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { stringify as tomlStringify } from '@iarna/toml'
 import YAML from 'yaml'
 import { ensureDirectoryExists } from '../utils/file'
 

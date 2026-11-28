@@ -1,6 +1,7 @@
 import type { ToolKey } from '@lib/config'
 import { TOOL_CONFIGS } from '@lib/config'
 import { mergeConfigs } from '@lib/customConfig'
+import { AgentsMigrator } from '@lib/migrators/agents'
 import { CommandsMigrator } from '@lib/migrators/commands'
 import { MCPMigrator } from '@lib/migrators/mcp'
 import { SettingsMigrator } from '@lib/migrators/settings'
@@ -77,6 +78,47 @@ describe('集成测试 (全面覆盖)', () => {
       const fs = await import('node:fs/promises')
       await fs.copyFile(sourceClaudeJson, join(testTargetDir, '.claude.json'))
     }
+  })
+
+  it('antigravity 迁移共享技能、全局指令、Agents 和 MCP（兼容 0 字节初始配置）', async () => {
+    const sourceSkills = join(testTargetDir, '.agents', 'skills')
+    await ensureDirectoryExists(join(sourceSkills, 'demo'))
+    await writeFile(join(sourceSkills, 'demo', 'SKILL.md'), 'skill')
+    const instructions = join(testTargetDir, '.claude', 'CLAUDE.md')
+    await writeFile(instructions, 'instructions')
+    const sourceAgents = join(testTargetDir, '.claude', 'agents')
+    await ensureDirectoryExists(sourceAgents)
+    await writeFile(join(sourceAgents, 'reviewer.md'), '---\nname: reviewer\ndescription: 代码审查\ntools: Read, Bash\nmodel: sonnet\n---\n审查代码')
+    const sourceMcp = join(testTargetDir, '.claude.json')
+    await writeJSONFile(sourceMcp, {
+      mcpServers: {
+        local: { command: 'npx', args: ['example'], enabled: false, description: '忽略', exposure: 'direct' },
+        remote: { type: 'http', url: 'https://example.com/mcp', headers: { Authorization: 'Bearer example' }, toolExposure: { run: 'codemode' } },
+      },
+    })
+    /** 模拟 agy 首次启动生成的 0 字节 mcp_config.json */
+    const targetMcpPath = join(testTargetDir, '.gemini', 'config', 'mcp_config.json')
+    await ensureDirectoryExists(join(testTargetDir, '.gemini', 'config'))
+    await writeFile(targetMcpPath, '')
+
+    const { InstructionsMigrator } = await import('@lib/migrators/instructions')
+    expect((await new SkillsMigrator(sourceSkills, ['antigravity'], { autoOverwrite: true }, TOOL_CONFIGS).migrate()).error).toBe(0)
+    expect((await new InstructionsMigrator(instructions, ['antigravity'], { autoOverwrite: true }, TOOL_CONFIGS).migrate()).error).toBe(0)
+    expect((await new AgentsMigrator(sourceAgents, ['antigravity'], { autoOverwrite: true }, TOOL_CONFIGS).migrate()).error).toBe(0)
+    expect((await new MCPMigrator(sourceMcp, ['antigravity'], { autoOverwrite: true }, TOOL_CONFIGS).migrate()).error).toBe(0)
+
+    expect(await readFile(join(testTargetDir, '.gemini', 'config', 'skills', 'demo', 'SKILL.md'), 'utf8')).toBe('skill')
+    expect(await readFile(join(testTargetDir, '.gemini', 'GEMINI.md'), 'utf8')).toBe('instructions')
+    const migratedAgent = await readFile(join(testTargetDir, '.gemini', 'config', 'agents', 'reviewer.md'), 'utf8')
+    expect(migratedAgent).toContain('name: reviewer')
+    expect(migratedAgent).toContain('description: 代码审查')
+    expect(migratedAgent).not.toContain('tools:')
+    expect(migratedAgent).not.toContain('model:')
+    const config = JSON.parse(await readFile(targetMcpPath, 'utf8'))
+    expect(config.mcpServers).toEqual({
+      local: { command: 'npx', args: ['example'], disabled: true },
+      remote: { serverUrl: 'https://example.com/mcp', headers: { Authorization: 'Bearer example' } },
+    })
   })
 
   describe('基础迁移链路覆盖 (所有工具同步)', () => {

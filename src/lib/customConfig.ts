@@ -3,15 +3,12 @@
  * 允许用户通过 ai-sync.config.js 文件自定义迁移配置
  */
 
-import type { SyncConfig } from './config'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import {
-  INTERNAL_CONFIG,
-
-} from './config'
+import type { SyncConfig } from './config'
+import { INTERNAL_CONFIG } from './config'
 import { deepMerge } from './utils/deepMerge'
 
 /**

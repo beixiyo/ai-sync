@@ -2,11 +2,11 @@
  * Agents 迁移器
  */
 
-import type { ToolConfig, ToolKey } from '../config'
-import type { MigrateOptions, MigrationStats } from './types'
 import { dirname, join } from 'node:path'
+import type { ToolConfig, ToolKey } from '../config'
 import { copyDirectory, ensureDirectoryExists, fileExists, getMarkdownFiles, readFile, writeFile } from '../utils/file'
 import { BaseMigrator } from './base'
+import type { MigrateOptions, MigrationStats } from './types'
 
 /**
  * Agents 迁移器类
@@ -44,8 +44,7 @@ export class AgentsMigrator extends BaseMigrator {
     tool: ToolKey,
   ): Promise<void> {
     const transform = this.tools[tool]?.agents?.transform
-    if (!transform)
-      return
+    if (!transform) return
 
     const files = await getMarkdownFiles(this.sourceDir)
 

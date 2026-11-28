@@ -1,5 +1,5 @@
-import { join } from 'node:path'
 import { expandHome, getToolPath, normalizePath } from '@lib/path'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 // Mock os module

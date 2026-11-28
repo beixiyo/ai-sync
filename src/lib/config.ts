@@ -2,16 +2,8 @@
  * 工具配置
  */
 
-import type {
-  ConfigDirChoice,
-  ConfigFn,
-  ConfigType,
-  SyncConfig,
-  ToolChoice,
-  ToolConfig,
-  ToolKey,
-} from './types/config'
 import { DEFAULT_TOOL_CONFIGS } from './configs'
+import type { ConfigDirChoice, ConfigFn, ConfigType, SyncConfig, ToolChoice, ToolConfig, ToolKey } from './types/config'
 
 /** 重新导出所有类型 */
 export * from './types/config'
@@ -32,7 +24,7 @@ export const TOOL_CONFIGS: Record<ToolKey, ToolConfig> = INTERNAL_CONFIG.tools a
  * 获取工具选择列表
  */
 export function getToolChoiceList(tools: Record<ToolKey, ToolConfig> = TOOL_CONFIGS): ToolChoice[] {
-  return Object.keys(tools).map(key => ({
+  return Object.keys(tools).map((key) => ({
     name: tools[key as ToolKey].name,
     value: key as ToolKey,
   }))
@@ -53,8 +45,7 @@ export function getConfigDirChoiceList(): ConfigDirChoice[] {
  */
 export function isConfigTypeSupported(tool: string, configType: ConfigType, tools: Record<ToolKey, ToolConfig> = TOOL_CONFIGS): boolean {
   const toolConfig = tools[tool as ToolKey]
-  if (!toolConfig)
-    return false
+  if (!toolConfig) return false
   return toolConfig.supported.includes(configType)
 }
 

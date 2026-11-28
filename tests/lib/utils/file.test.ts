@@ -1,4 +1,3 @@
-import { access, chmod, copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import {
   copyDirectory,
   copyFileSafe,
@@ -10,6 +9,7 @@ import {
   setExecutablePermission,
   writeJSONFile,
 } from '@utils/file'
+import { access, chmod, copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Mock fs/promises
@@ -132,7 +132,7 @@ describe('file utils', () => {
       // Check that readdir was called with the subdirectory path (handling Windows path separators)
       expect(readdir).toHaveBeenCalledWith(expect.any(String), { withFileTypes: true })
       const readdirCalls = vi.mocked(readdir).mock.calls
-      expect(readdirCalls.some(call => (call[0] as string).endsWith('subdir'))).toBe(true)
+      expect(readdirCalls.some((call) => (call[0] as string).endsWith('subdir'))).toBe(true)
     })
 
     it('should handle readdir errors', async () => {
@@ -296,6 +296,14 @@ describe('file utils', () => {
       const result = await readJSONFile('/test/file.json')
 
       expect(result).toEqual(mockData)
+    })
+
+    it('空文件或纯空白 JSON 返回空对象', async () => {
+      vi.mocked(readFile).mockResolvedValue('')
+      expect(await readJSONFile('/test/empty.json')).toEqual({})
+
+      vi.mocked(readFile).mockResolvedValue('   \n\t  ')
+      expect(await readJSONFile('/test/whitespace.json')).toEqual({})
     })
   })
 

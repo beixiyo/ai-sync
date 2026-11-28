@@ -2,8 +2,8 @@
  * 日志工具类 (Logger Utility Class)
  */
 
-import type { Ora } from 'ora'
 import chalk from 'chalk'
+import type { Ora } from 'ora'
 import ora from 'ora'
 
 /**

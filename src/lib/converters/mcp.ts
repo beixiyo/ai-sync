@@ -69,7 +69,7 @@ export function convertToCodexFormat(sourceConfig: any): any {
           ? 'sh'
           : command,
         args: hasArgEnvRefs
-          ? ['-lc', `exec ${[command, ...args].map(arg => shellQuote(rewriteEnvRefsForShell(arg))).join(' ')}`]
+          ? ['-lc', `exec ${[command, ...args].map((arg) => shellQuote(rewriteEnvRefsForShell(arg))).join(' ')}`]
           : args,
         ...(envVars.length > 0 || hasArgEnvRefs
           ? { env_vars: unique([...envVars, ...argEnvVars]) }
@@ -201,6 +201,107 @@ export function convertToGeminiFormat(sourceConfig: any): any {
 }
 
 /**
+ * Antigravity 中由用户在 `mcp_config.json` 维护、Claude 源里不存在的 server 级设置
+ *
+ * 包含按工具粒度配置的 `tools`（eager/background）、工具黑白名单、超时与认证字段
+ */
+const ANTIGRAVITY_USER_SERVER_FIELDS = [
+  'cwd',
+  'authProviderType',
+  'oauth',
+  'disabled',
+  'enabledTools',
+  'disabledTools',
+  'tools',
+  'timeoutSeconds',
+] as const
+
+/**
+ * Claude MCP → Antigravity MCP（写入 `~/.gemini/config/mcp_config.json`）
+ *
+ * 按官方 schema 白名单提取字段，避免把其他工具的私有字段（如 `description`/`exposure`/`toolExposure`/`type`）
+ * 透传进 `mcp_config.json`：
+ * - 本地 server 保留 `command`/`args`/`env`/`cwd`
+ * - 远程 server 归一化为 `serverUrl`，保留 `headers`/`authProviderType`/`oauth`
+ * - `enabled` 转为 `disabled`（源显式提供 `disabled` 时优先）；透传合法通用字段
+ */
+export function convertToAntigravityFormat(sourceConfig: any): any {
+  const servers: Record<string, any> = {}
+
+  for (const [name, server] of Object.entries(sourceConfig.mcpServers || {}) as [string, any][]) {
+    const { cwd, authProviderType, oauth } = server
+    const disabled = server.disabled !== undefined
+      ? server.disabled
+      : server.enabled !== undefined
+      ? !server.enabled
+      : undefined
+    const common = {
+      ...(disabled !== undefined
+        ? { disabled }
+        : {}),
+      ...(server.enabledTools !== undefined
+        ? { enabledTools: server.enabledTools }
+        : {}),
+      ...(server.disabledTools !== undefined
+        ? { disabledTools: server.disabledTools }
+        : {}),
+      ...(server.tools !== undefined
+        ? { tools: server.tools }
+        : {}),
+      ...(server.timeoutSeconds !== undefined
+        ? { timeoutSeconds: server.timeoutSeconds }
+        : {}),
+    }
+
+    if (isLocalMCPConfig(server)) {
+      const [command, ...commandArgs] = normalizeCommand(server.command)
+      const args = [...commandArgs, ...(server.args || [])]
+      servers[name] = {
+        command,
+        ...(args.length > 0
+          ? { args }
+          : {}),
+        ...(server.env && Object.keys(server.env).length > 0
+          ? { env: server.env }
+          : {}),
+        ...(cwd !== undefined
+          ? { cwd }
+          : {}),
+        ...common,
+      }
+    }
+    else if (isRemoteMCPConfig(server)) {
+      const serverUrl = server.url || server.httpUrl
+      servers[name] = {
+        serverUrl,
+        ...(server.headers && Object.keys(server.headers).length > 0
+          ? { headers: server.headers }
+          : {}),
+        ...(authProviderType !== undefined
+          ? { authProviderType }
+          : {}),
+        ...(oauth !== undefined
+          ? { oauth }
+          : {}),
+        ...common,
+      }
+    }
+  }
+
+  return { mcpServers: servers }
+}
+
+/**
+ * 把已有 `~/.gemini/config/mcp_config.json` 中的 Antigravity 本机设置带回 {@link convertToAntigravityFormat} 的结果
+ *
+ * 避免同步时把用户配置的 `tools`（eager/background）、`timeoutSeconds`、`enabledTools`/`disabledTools`、`oauth` 等覆盖掉；
+ * 仅保留两边都存在的 server（源里已删除的 server 随之移除），源里已显式声明的字段优先
+ */
+export function preserveAntigravityServerSettings(converted: any, existing: any): any {
+  return preserveServerFields(converted, existing, ANTIGRAVITY_USER_SERVER_FIELDS)
+}
+
+/**
  * Claude MCP → ZCode MCP（写入 `~/.zcode/cli/config.json`）
  *
  * `mcpServers` 平铺结构 → `mcp.servers` 两层嵌套；
@@ -298,17 +399,20 @@ const PI_USER_SERVER_FIELDS = ['exposure', 'toolExposure', 'enabled', 'descripti
  * 仅处理两边都存在的 server（源里已删除的 server 随之消失）；转换结果里已有的字段优先，不被旧值覆盖
  */
 export function preservePiServerSettings(converted: any, existing: any): any {
+  return preserveServerFields(converted, existing, PI_USER_SERVER_FIELDS)
+}
+
+function preserveServerFields(converted: any, existing: any, fields: readonly string[]): any {
   const existingServers = existing?.mcpServers
-  if (!existingServers || typeof existingServers !== 'object')
-    return converted
+  if (!existingServers || typeof existingServers !== 'object') return converted
 
   const mcpServers: Record<string, any> = {}
   for (const [name, server] of Object.entries(converted.mcpServers || {}) as [string, any][]) {
     const old = existingServers[name]
     const kept = Object.fromEntries(
-      PI_USER_SERVER_FIELDS
-        .filter(field => old && field in old && !(field in server))
-        .map(field => [field, old[field]]),
+      fields
+        .filter((field) => old && field in old && !(field in server))
+        .map((field) => [field, old[field]]),
     )
     mcpServers[name] = { ...server, ...kept }
   }
@@ -340,7 +444,7 @@ function omitEnvRefValues(env: Record<string, string>): Record<string, string> {
 
 function collectEnvRefs(values: string[]): string[] {
   return unique(values.flatMap((value) => {
-    return [...value.matchAll(ENV_REF_RE)].map(match => match[1])
+    return [...value.matchAll(ENV_REF_RE)].map((match) => match[1])
   }))
 }
 
@@ -391,8 +495,7 @@ function rewriteEnvRefsForShell(value: string): string {
 }
 
 function shellQuote(value: string): string {
-  if (hasShellEnvRef(value))
-    return `"${escapeDoubleQuotedShellArg(value)}"`
+  if (hasShellEnvRef(value)) return `"${escapeDoubleQuotedShellArg(value)}"`
 
   return `'${value.replaceAll(`'`, `'"'"'`)}'`
 }

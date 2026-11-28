@@ -1,9 +1,9 @@
 import type { SyncConfig } from '@lib/config'
+import { defineConfig, INTERNAL_CONFIG } from '@lib/config'
+import { loadUserConfig, mergeConfigs } from '@lib/customConfig'
 import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { defineConfig, INTERNAL_CONFIG } from '@lib/config'
-import { loadUserConfig, mergeConfigs } from '@lib/customConfig'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 /** 模拟项目根目录 */
@@ -137,7 +137,7 @@ module.exports = {
             supported: ['commands'],
           } as any,
           /** 修改现有工具配置 */
-          'cursor': {
+          cursor: {
             name: 'Custom Cursor',
           },
         },

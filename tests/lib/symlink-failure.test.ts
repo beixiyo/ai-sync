@@ -1,8 +1,8 @@
-/** 验证只补链接的模式遇到文件系统错误或并发占位时不会覆盖目标 */
-import { ensureDirectoryExists, symlinkDirectory } from '@lib/utils/file'
 import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+/** 验证只补链接的模式遇到文件系统错误或并发占位时不会覆盖目标 */
+import { ensureDirectoryExists, symlinkDirectory } from '@lib/utils/file'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 vi.mock('node:fs/promises', async (importOriginal) => {

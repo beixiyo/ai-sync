@@ -3,11 +3,11 @@
  * 将 CLAUDE.md 同步为各工具的全局指令文件（GEMINI.md / AGENTS.md / CODEBUDDY.md）
  */
 
-import type { ToolConfig, ToolKey } from '../config'
-import type { MigrateOptions, MigrationStats } from './types'
 import { dirname } from 'node:path'
+import type { ToolConfig, ToolKey } from '../config'
 import { ensureDirectoryExists, fileExists, readFile, writeFile } from '../utils/file'
 import { BaseMigrator } from './base'
+import type { MigrateOptions, MigrationStats } from './types'
 
 /**
  * Instructions 迁移器类

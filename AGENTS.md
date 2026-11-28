@@ -1,14 +1,12 @@
-# AI Agent 指南 - ai-sync 项目
-
-本文档为在 `ai-sync` 项目上工作的 AI Agent 提供必要信息。遵循这些指南以确保一致性和质量
-
 ## 项目概览
+
 `ai-sync` 是一个基于 TypeScript 的 CLI 工具，用于在不同 AI 工具（如 Cursor、Claude Code、OpenCode 等）之间迁移 AI 配置（Commands、Skills、Rules、MCP）
 
-- **技术栈**: TypeScript、Node.js (ESM)、pnpm、Vitest、ESLint (Antfu 配置)、tsup
+- **技术栈**: TypeScript、Node.js (ESM)、pnpm、Vitest、Oxlint、dprint、tsup
 - **核心逻辑**: 位于 `src/lib/`，包含迁移器和转换器
 
 ## 文件结构
+
 - `src/index.ts`: CLI 入口点
 - `src/lib/configs/`: 工具特定配置
 - `src/lib/converters/`: 数据格式转换逻辑（例如 Markdown 到 TOML）
@@ -17,14 +15,15 @@
 - `tests/`: Vitest 测试套件
 
 ## 特殊说明
+
 - 添加新工具支持时，更新 `src/lib/configs/` 并实现必要的迁移器/转换器
 - 参考 `docs/sync-rules.md` 了解特定工具配置路径和转换逻辑
-- 遵守 `eslint.config.mjs` 设置，特别是 `forceTernary` 和 `docComment` 规则
 - 如果在代码中发现 `// @TODO` 或 `// FIXME`，在任务范围内解决它们
 
 ---
 
 ## CLI 交互规则
+
 - 支持交互式选择和命令行参数两种模式
 - 无参数时进入完全交互式选择
 - 有参数时快速执行，跳过交互
@@ -32,12 +31,14 @@
 - 支持 -s 指定源目录、-t 指定目标工具、-y 自动覆盖等参数
 
 ## 配置加载规则
+
 - 自动查找家目录或指定目录中的 ai-sync.config.js 配置文件
 - 支持 CommonJS 和 ESM 格式
 - 支持 package.json 中的 ai-sync 字段配置
 - 自定义配置与默认配置合并，自定义配置优先级更高
 
 ## Rules 优先级规则
+
 同步时按以下顺序优先选择规则源：
 `~.claude/{CLAUDE.md,AGENTS.md}`
 
@@ -45,16 +46,16 @@
 
 ## Commands 转换总结对比
 
-| 特性 | Gemini CLI | Cursor | Claude Code | CodeBuddy | OpenCode | Codex CLI |
-|------|------------|---------|-------------|-----------|----------|-----------|
-| 文件格式 | TOML | Markdown | Markdown | Markdown | Markdown / JSON | TOML / YAML |
-| 项目位置 | `.gemini/commands/` | `.cursor/commands/` | `.claude/commands/` | `.codebuddy/commands/` | `.opencode/commands/` | `.codex/prompts/` |
-| 全局位置 | `~/.gemini/commands` | `~/.cursor/commands/` | `~/.claude/commands/` | `~/.codebuddy/commands/` | `~/.config/opencode/commands/` | `~/.codex/prompts/` |
-| 参数语法 | `{{args}}` | 无特殊语法 | `$ARGUMENTS`, `$1`, `$2` | `$ARGUMENTS`, `$1`, `$2` | `$ARGUMENTS`, `$1`, `$2` | `$ARGUMENTS`, `$1`, `$2`, 命名参数 |
-| Shell执行 | `!{command}` | 不支持 | `!`command`` (需声明 allowed-tools) | `!`command`` (需声明 allowed-tools) | `!`command`` (无需声明) | 配置文件白名单 |
-| 文件引用 | `@{filepath}` | 不支持 | `@filename` | `@filename` | `@filename` | `@filename` |
-| 命名空间 | 子目录 | 子目录 | 子目录 | 子目录 | 子目录 | 子目录 |
-| Frontmatter | 不支持 | 不支持 | 支持 | 支持 | 支持 | 支持 |
+| 特性        | Gemini CLI           | Cursor                | Claude Code                         | CodeBuddy                           | OpenCode                       | Codex CLI                          |
+| ----------- | -------------------- | --------------------- | ----------------------------------- | ----------------------------------- | ------------------------------ | ---------------------------------- |
+| 文件格式    | TOML                 | Markdown              | Markdown                            | Markdown                            | Markdown / JSON                | TOML / YAML                        |
+| 项目位置    | `.gemini/commands/`  | `.cursor/commands/`   | `.claude/commands/`                 | `.codebuddy/commands/`              | `.opencode/commands/`          | `.codex/prompts/`                  |
+| 全局位置    | `~/.gemini/commands` | `~/.cursor/commands/` | `~/.claude/commands/`               | `~/.codebuddy/commands/`            | `~/.config/opencode/commands/` | `~/.codex/prompts/`                |
+| 参数语法    | `{{args}}`           | 无特殊语法            | `$ARGUMENTS`, `$1`, `$2`            | `$ARGUMENTS`, `$1`, `$2`            | `$ARGUMENTS`, `$1`, `$2`       | `$ARGUMENTS`, `$1`, `$2`, 命名参数 |
+| Shell执行   | `!{command}`         | 不支持                | `!`command`` (需声明 allowed-tools) | `!`command`` (需声明 allowed-tools) | `!`command`` (无需声明)        | 配置文件白名单                     |
+| 文件引用    | `@{filepath}`        | 不支持                | `@filename`                         | `@filename`                         | `@filename`                    | `@filename`                        |
+| 命名空间    | 子目录               | 子目录                | 子目录                              | 子目录                              | 子目录                         | 子目录                             |
+| Frontmatter | 不支持               | 不支持                | 支持                                | 支持                                | 支持                           | 支持                               |
 
 ## Skills
 
@@ -74,7 +75,9 @@
 `~/.claude.json`（Claude Code MCP 配置文件，默认）
 
 ### OpenCode
+
 `~/.config/opencode/opencode.jsonc`
+
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
@@ -111,7 +114,9 @@
 ```
 
 ### Claude Code
+
 `~/.claude.json`
+
 ```json
 {
   "mcpServers": {
@@ -129,12 +134,14 @@
         "CONTEXT7_API_KEY": "${CONTEXT7_API_KEY}"
       }
     }
-  },
+  }
 }
 ```
 
 ### Gemini
+
 `~/.gemini/settings.json`
+
 ```json
 {
   "mcpServers": {
@@ -157,18 +164,21 @@
 ```
 
 ### IFlow
+
 同 Gemini，目录换成 `~/.iflow/settings.json`
 
 ### CodeX
+
 `~/.codex/config.toml`
+
 ```toml
 [mcp_servers.context7-mcp]
 command = "npx"
 args = [
   "-y",
-  "@upstash/context7-mcp"
+  "@upstash/context7-mcp",
 ]
-env_vars = [ "CONTEXT7_API_KEY" ]
+env_vars = ["CONTEXT7_API_KEY"]
 
 [mcp_servers.figma]
 url = "https://mcp.figma.com/mcp"
@@ -176,7 +186,9 @@ http_headers = { X-Figma-Region = "us-east-1" }
 ```
 
 ### Cursor
+
 `~/.cursor/mcp.json`
+
 ```json
 {
   "mcpServers": {
@@ -200,7 +212,9 @@ http_headers = { X-Figma-Region = "us-east-1" }
 ```
 
 ### CodeBuddy
+
 `~/.codebuddy/.mcp.json`
+
 ```json
 {
   "mcpServers": {
@@ -225,7 +239,9 @@ http_headers = { X-Figma-Region = "us-east-1" }
 > **注意**: CodeBuddy 的配置与 Claude Code 完全一致，包括 Hooks 支持。配置文件路径为 `~/.codebuddy/.mcp.json` 或项目级别的 `.codebuddy/.mcp.json`
 
 ### ZCode
+
 `~/.zcode/cli/config.json`（注意比其他工具多一层 `cli/` 子目录），使用 `mcp.servers` 两层嵌套而非 `mcpServers`
+
 ```json
 {
   "mcp": {
@@ -252,19 +268,34 @@ http_headers = { X-Figma-Region = "us-east-1" }
 > **注意**: ZCode 的本地/远程 server 字段与 Claude Code 基本一致，仅外层结构不同；远程配置的 `httpUrl` 需归一化为 `url`。兼容回退位置为 `~/.agents/mcp.json`（`mcpServers` 结构），但同一作用域下 `.zcode` 有配置时 `.agents` 会被整体跳过
 
 ### Pi
+
 Pi（pi-mono）0.99+ 内置原生 MCP；subagents 由第三方插件提供；路径原则是「有跨工具标准的用标准目录，pi 专属的用 `~/.pi/agent/`」：
 
-| 类型 | 路径 | 说明 |
-|------|------|------|
-| MCP | `~/.pi/agent/mcp.json` | pi 原生 MCP 仅读此文件（及项目级 `.pi/mcp.json`），不读 `~/.config/mcp/mcp.json`；`mcpServers` 结构与 Claude Code 一致，仅为 `mcp.figma.com` 注入 `oauth.clientName: "Claude Code"`（Figma 只接受知名客户端注册）；同步时保留已有条目里的 `exposure/toolExposure/enabled/description/timeout/cwd/oauth/auth`（`/mcp`、`pi mcp add` 里改的设置）。安装 `pi-mcp-adapter` 会整体替换内置 MCP，须从 pi packages 移除 |
-| Skills | `~/.agents/skills/` | pi 原生读取的 Agent Skills 标准目录（跨工具共享），也可用 `~/.pi/agent/skills/` |
-| Commands | `~/.pi/agent/prompts/` | prompt template，Markdown + frontmatter（`description`、`argument-hint`），参数语法 `$ARGUMENTS` / `$1` / `${1:-default}` 是 Claude 语法的超集；转换时丢弃 `allowed-tools`、`model` 等 Claude 专属字段 |
-| Instructions | `~/.pi/agent/AGENTS.md` | pi 全局 context 文件 |
-| Agents | `~/.pi/agent/agents/` | pi-subagents 插件的 agent 定义（YAML frontmatter + 系统提示）；转换时工具名映射（`Glob` → `find`，无法映射的丢弃），`model` 仅保留完整模型 ID、别名（`sonnet` 等）丢弃后继承默认模型 |
+| 类型         | 路径                    | 说明                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP          | `~/.pi/agent/mcp.json`  | pi 原生 MCP 仅读此文件（及项目级 `.pi/mcp.json`），不读 `~/.config/mcp/mcp.json`；`mcpServers` 结构与 Claude Code 一致，仅为 `mcp.figma.com` 注入 `oauth.clientName: "Claude Code"`（Figma 只接受知名客户端注册）；同步时保留已有条目里的 `exposure/toolExposure/enabled/description/timeout/cwd/oauth/auth`（`/mcp`、`pi mcp add` 里改的设置）。安装 `pi-mcp-adapter` 会整体替换内置 MCP，须从 pi packages 移除 |
+| Skills       | `~/.agents/skills/`     | pi 原生读取的 Agent Skills 标准目录（跨工具共享），也可用 `~/.pi/agent/skills/`                                                                                                                                                                                                                                                                                                                                  |
+| Commands     | `~/.pi/agent/prompts/`  | prompt template，Markdown + frontmatter（`description`、`argument-hint`），参数语法 `$ARGUMENTS` / `$1` / `${1:-default}` 是 Claude 语法的超集；转换时丢弃 `allowed-tools`、`model` 等 Claude 专属字段                                                                                                                                                                                                           |
+| Instructions | `~/.pi/agent/AGENTS.md` | pi 全局 context 文件                                                                                                                                                                                                                                                                                                                                                                                             |
+| Agents       | `~/.pi/agent/agents/`   | pi-subagents 插件的 agent 定义（YAML frontmatter + 系统提示）；转换时工具名映射（`Glob` → `find`，无法映射的丢弃），`model` 仅保留完整模型 ID、别名（`sonnet` 等）丢弃后继承默认模型                                                                                                                                                                                                                             |
 
 > **注意**: Pi 的 subagents 行为配置位于 `~/.pi/agent/extensions/subagent/config.json`，属于本机行为设置，不参与同步
 
+### Antigravity
+
+Antigravity（CLI / App / IDE）统一使用 `~/.gemini/config/` 作为主推全局目录，路径选择同时避开多文件叠加与优先级倒挂：
+
+| 类型         | 路径                               | 说明                                                                                                                                                                                                                                                       |
+| ------------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP          | `~/.gemini/config/mcp_config.json` | 唯一全局 MCP 路径（不读 `~/.gemini/settings.json`）；远程字段用 `serverUrl`，`enabled` 转为 `disabled`，按官方 schema 白名单过滤无关字段，并保留本机侧 `tools`/`timeoutSeconds`/`enabledTools`/`disabledTools`/`oauth`/`authProviderType`/`cwd`/`disabled` |
+| Skills       | `~/.gemini/config/skills/`         | 官方主推且 CLI / App / IDE 通用，优先级低于项目级 `.agents/skills/`（避免 `~/.gemini/antigravity-cli/skills/` 与 `~/.gemini/skills/` 在 CLI 中反压项目级技能）                                                                                             |
+| Instructions | `~/.gemini/GEMINI.md`              | 与 Gemini CLI 共用同一文件；Antigravity 会累加所有全局规则文件，不另写 `~/.gemini/config/GEMINI.md` 以防双份注入                                                                                                                                           |
+| Agents       | `~/.gemini/config/agents/`         | 使用通用转换仅保留 `name`/`description`，剥离 Claude `tools`/`model`（Antigravity 官方文档明确指出未映射工具名会导致 subagent 卡死）                                                                                                                       |
+
+> **注意**: Antigravity 无独立 `commands/` 目录（Skills 自动暴露为 `/<skill-name>`）；`~/.gemini/antigravity-cli/settings.json` 为本机设置、`~/.gemini/config/hooks.json` 事件与工具协议独立，均不参与同步
+
 ## 注意事项规则
+
 - OpenCode 对 Claude Skills 兼容性有限，某些高级字段会被忽略
 - 路径处理需正确处理 `~` 展开和跨平台路径分隔符
 - 默认使用家目录 `~` 作为配置源探测目录

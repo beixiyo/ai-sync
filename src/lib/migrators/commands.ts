@@ -2,14 +2,14 @@
  * Commands 迁移器
  */
 
-import type { ToolConfig, ToolKey } from '../config'
-import type { MigrateOptions, MigrationStats } from './types'
 import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import type { ToolConfig, ToolKey } from '../config'
 import { convertMarkdownToTOML } from '../converters/markdown-to-toml'
 import { copyDirectory, fileExists, getMarkdownFiles, readFile, writeFile } from '../utils/file'
 import { BaseMigrator } from './base'
+import type { MigrateOptions, MigrationStats } from './types'
 
 /**
  * Commands 迁移器类
@@ -53,8 +53,7 @@ export class CommandsMigrator extends BaseMigrator {
     tool: ToolKey,
   ): Promise<void> {
     const transform = this.tools[tool]?.commands?.transform
-    if (!transform)
-      return
+    if (!transform) return
 
     const files = await getMarkdownFiles(this.sourceDir)
 

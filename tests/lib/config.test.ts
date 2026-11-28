@@ -1,9 +1,4 @@
-import {
-  getConfigDirChoiceList,
-  getToolChoiceList,
-  isConfigTypeSupported,
-  TOOL_CONFIGS,
-} from '@lib/config'
+import { getConfigDirChoiceList, getToolChoiceList, isConfigTypeSupported, TOOL_CONFIGS } from '@lib/config'
 import { describe, expect, it } from 'vitest'
 
 describe('config utils', () => {
@@ -11,7 +6,7 @@ describe('config utils', () => {
     it('should return all tools with name', () => {
       const result = getToolChoiceList()
 
-      expect(result).toHaveLength(9)
+      expect(result).toHaveLength(10)
       expect(result).toEqual(
         expect.arrayContaining([
           { name: 'Cursor', value: 'cursor' },
@@ -23,6 +18,7 @@ describe('config utils', () => {
           { name: 'Codex', value: 'codex' },
           { name: 'ZCode', value: 'zcode' },
           { name: 'Pi', value: 'pi' },
+          { name: 'Antigravity', value: 'antigravity' },
         ]),
       )
     })

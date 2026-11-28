@@ -20,15 +20,15 @@ Sync Claude configuration and shared skills across AI tools.
 
 ## Supported Tools
 
-- Cursor
-- Claude Code
-- CodeBuddy
-- OpenCode
-- CodeX
-- Gemini CLI
-- IFlow CLI
-- ZCode
 - Pi
+- Claude
+- CodeX
+- OpenCode
+- Cursor
+- Gemini/Antigravity
+- ZCode
+- CodeBuddy
+- IFlow
 
 ## Quick Start
 
@@ -97,13 +97,13 @@ export default defineConfig({
         source: '.test-cli/commands',
         format: 'markdown',
         target: '~/.test-cli/commands',
-      }
+      },
     },
     // Modify an existing tool: disable Skills symlink mode and fall back to copy
-    'cursor': {
+    cursor: {
       skills: { symlink: false },
-    }
-  }
+    },
+  },
 })
 ```
 
@@ -129,20 +129,20 @@ In symlink mode, exclusions only prevent new links; existing entries are never r
 
 ### Configuration Transformation Rules
 
-| Configuration Type | Transformation Description |
-|-------------------|---------------------------|
-| **Commands** | Claude → Cursor/OpenCode/ZCode: Direct copy<br>Claude → Gemini/IFlow: Markdown → TOML automatic conversion<br>Claude → Pi: prompt templates (Claude-only frontmatter stripped) |
-| **Skills** | Add missing symlinks from selected tools to `~/.agents/skills/`. Correct links are left alone. Conflicting files, directories, and links (including broken links) are reported and never overwritten, even with `-y`. |
-| **Instructions** | `CLAUDE.md` → tool-specific instruction files: Gemini (`GEMINI.md`), Codex/OpenCode/Cursor/IFlow/ZCode (`AGENTS.md`), CodeBuddy (`CODEBUDDY.md`), Pi (`~/.pi/agent/AGENTS.md`) |
-| **MCP** | Claude → Cursor/OpenCode/Gemini/IFlow/ZCode: Automatic format conversion<br>Claude → Pi: native MCP (written to `~/.pi/agent/mcp.json`), same structure; adds `oauth.clientName` for Figma and keeps per-server `exposure`/`enabled` etc. already set in pi |
-| **Settings** | Claude → CodeBuddy: Direct copy<br>Claude → ZCode: Only compatible Hook events (wrapped into `hooks.events` structure) |
+| Configuration Type | Transformation Description                                                                                                                                                                                                                                  |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Commands**       | Claude → Cursor/OpenCode/ZCode: Direct copy<br>Claude → Gemini/IFlow: Markdown → TOML automatic conversion<br>Claude → Pi: prompt templates (Claude-only frontmatter stripped)                                                                              |
+| **Skills**         | Add missing symlinks from selected tools to `~/.agents/skills/`. Correct links are left alone. Conflicting files, directories, and links (including broken links) are reported and never overwritten, even with `-y`.                                       |
+| **Instructions**   | `CLAUDE.md` → tool-specific instruction files: Gemini (`GEMINI.md`), Codex/OpenCode/Cursor/IFlow/ZCode (`AGENTS.md`), CodeBuddy (`CODEBUDDY.md`), Pi (`~/.pi/agent/AGENTS.md`)                                                                              |
+| **MCP**            | Claude → Cursor/OpenCode/Gemini/IFlow/ZCode: Automatic format conversion<br>Claude → Pi: native MCP (written to `~/.pi/agent/mcp.json`), same structure; adds `oauth.clientName` for Figma and keeps per-server `exposure`/`enabled` etc. already set in pi |
+| **Settings**       | Claude → CodeBuddy: Direct copy<br>Claude → ZCode: Only compatible Hook events (wrapped into `hooks.events` structure)                                                                                                                                      |
 
 ### Unsupported Configurations
 
-| Configuration Type | Reason |
-|-------------------|--------|
-| **Rules** | Only Cursor and Claude Code support a Rules system with file path scoping — other tools lack this feature, making sync impractical. You can use nested `AGENTS.md` files (e.g. `project/src/api/AGENTS.md`) as a directory-level scoping alternative |
-| **Hooks** | Hooks implementations are entirely different: Claude Code / Codex / Cursor use JSON + Shell, OpenCode uses TypeScript — formats and execution mechanisms cannot be unified |
+| Configuration Type | Reason                                                                                                                                                                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Rules**          | Only Cursor and Claude Code support a Rules system with file path scoping — other tools lack this feature, making sync impractical. You can use nested `AGENTS.md` files (e.g. `project/src/api/AGENTS.md`) as a directory-level scoping alternative |
+| **Hooks**          | Hooks implementations are entirely different: Claude Code / Codex / Cursor use JSON + Shell, OpenCode uses TypeScript — formats and execution mechanisms cannot be unified                                                                           |
 
 ### Path Rules
 

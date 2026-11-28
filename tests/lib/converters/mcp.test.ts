@@ -1,4 +1,12 @@
-import { convertToCodexFormat, convertToOpenCodeFormat, convertToPiFormat, convertToZCodeFormat, preservePiServerSettings } from '@lib/converters/mcp'
+import {
+  convertToAntigravityFormat,
+  convertToCodexFormat,
+  convertToOpenCodeFormat,
+  convertToPiFormat,
+  convertToZCodeFormat,
+  preserveAntigravityServerSettings,
+  preservePiServerSettings,
+} from '@lib/converters/mcp'
 import { describe, expect, it } from 'vitest'
 
 const envRef = (name: string) => `$${`{${name}}`}`
@@ -75,7 +83,7 @@ describe('mCP converter env handling', () => {
           type: 'http',
           url: 'https://mcp.figma.com/mcp',
           headers: {
-            'Authorization': `Bearer ${envRef('FIGMA_OAUTH_TOKEN')}`,
+            Authorization: `Bearer ${envRef('FIGMA_OAUTH_TOKEN')}`,
             'X-Feature': envRef('FEATURE_FLAG'),
             'X-Static': 'static',
           },
@@ -126,7 +134,7 @@ describe('mCP converter env handling', () => {
           type: 'http',
           url: 'https://example.com/mcp',
           headers: {
-            'Authorization': `Bearer ${envRefDefault('TOKEN', 'x')}`,
+            Authorization: `Bearer ${envRefDefault('TOKEN', 'x')}`,
             'X-Feature': envRefDefault('FEATURE', 'y'),
           },
         },
@@ -256,8 +264,8 @@ describe('pi MCP converter', () => {
       mcpServers: {
         'figma-mcp': { type: 'http', url: 'https://mcp.figma.com/mcp' },
         'renamed-figma': { url: 'https://mcp.figma.com/mcp' },
-        'local': local,
-        'search': other,
+        local: local,
+        search: other,
       },
     })
 
@@ -339,5 +347,100 @@ describe('pi MCP 用户设置保留', () => {
       { mcpServers: { a: { exposure: 'direct' } } },
     )
     expect(result.mcpServers.a.exposure).toBe('hidden')
+  })
+})
+
+describe('antigravity MCP converter', () => {
+  it('按官方 schema 白名单转换本地与远程 server，过滤无关字段和空集合', () => {
+    const result = convertToAntigravityFormat({
+      mcpServers: {
+        'lsp-mcp': {
+          type: 'stdio',
+          command: 'vv-mcp',
+          args: [],
+          env: {},
+          description: 'LSP 工具',
+          exposure: 'direct',
+        },
+        'db-mcp': {
+          command: 'npx',
+          args: ['@bytebase/dbhub@latest'],
+          enabled: false,
+          cwd: '/work/db',
+        },
+        'exa-mcp': {
+          type: 'streamable-http',
+          httpUrl: 'https://mcp.exa.ai/mcp',
+          headers: { 'x-api-key': envRef('EXA_API_KEY') },
+          description: 'Exa 搜索',
+          exposure: 'direct',
+          toolExposure: { agent_run: 'codemode' },
+        },
+      },
+    })
+
+    expect(result).toEqual({
+      mcpServers: {
+        'lsp-mcp': {
+          command: 'vv-mcp',
+        },
+        'db-mcp': {
+          command: 'npx',
+          args: ['@bytebase/dbhub@latest'],
+          cwd: '/work/db',
+          disabled: true,
+        },
+        'exa-mcp': {
+          serverUrl: 'https://mcp.exa.ai/mcp',
+          headers: { 'x-api-key': envRef('EXA_API_KEY') },
+        },
+      },
+    })
+  })
+
+  it('保留已有 mcp_config.json 中的本机配置，且源显式字段优先、已删 server 不复活', () => {
+    const converted = convertToAntigravityFormat({
+      mcpServers: {
+        context7: { command: 'npx', args: ['-y', '@upstash/context7-mcp'] },
+        'db-mcp': { command: 'npx', enabled: true },
+      },
+    })
+
+    const result = preserveAntigravityServerSettings(converted, {
+      mcpServers: {
+        context7: {
+          command: 'old',
+          timeoutSeconds: 600,
+          tools: { query_docs: { eager: true } },
+          disabledTools: ['deprecated'],
+          disabled: true,
+        },
+        'db-mcp': {
+          command: 'npx',
+          disabled: true,
+        },
+        removed: {
+          command: 'gone',
+          timeoutSeconds: 300,
+        },
+      },
+    })
+
+    expect(result).toEqual({
+      mcpServers: {
+        context7: {
+          command: 'npx',
+          args: ['-y', '@upstash/context7-mcp'],
+          timeoutSeconds: 600,
+          tools: { query_docs: { eager: true } },
+          disabledTools: ['deprecated'],
+          disabled: true,
+        },
+        'db-mcp': {
+          command: 'npx',
+          disabled: false,
+        },
+      },
+    })
   })
 })

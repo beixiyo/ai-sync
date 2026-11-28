@@ -1,4 +1,5 @@
 import type { ToolConfig, ToolKey } from '../types/config'
+import { antigravityConfig } from './antigravity'
 import { claudeConfig } from './claude'
 import { codebuddyConfig } from './codebuddy'
 import { codexConfig } from './codex'
@@ -19,4 +20,5 @@ export const DEFAULT_TOOL_CONFIGS: Record<ToolKey, ToolConfig> = {
   codex: codexConfig,
   zcode: zcodeConfig,
   pi: piConfig,
+  antigravity: antigravityConfig,
 }

@@ -538,10 +538,12 @@ export async function getMarkdownFiles(dirPath: string): Promise<string[]> {
  * 读取 JSON 文件（支持 JSONC 格式）
  *
  * 使用 `comment-json` 解析，注释会以 symbol 形式挂在返回对象上，
- * 配合 `writeJSONFile` 可在写回时保留未改动部分的注释
+ * 配合 `writeJSONFile` 可在写回时保留未改动部分的注释；
+ * 空文件或纯空白文件（如 Antigravity 首次启动创建的 0 字节 `mcp_config.json`）返回空对象
  */
 export async function readJSONFile<T = unknown>(filePath: string): Promise<T> {
   const content = await readFile(filePath, 'utf-8')
+  if (!content.trim()) return {} as T
   return parseJSONC(content) as T
 }
 

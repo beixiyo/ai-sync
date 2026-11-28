@@ -7,11 +7,11 @@
  */
 
 import type { ToolKey } from '@lib/config'
-import { lstat, readFile, symlink } from 'node:fs/promises'
-import { join } from 'node:path'
 import { TOOL_CONFIGS } from '@lib/config'
 import { SkillsMigrator } from '@lib/migrators/skills'
 import { copyDirectory, ensureDirectoryExists, removeDirectory } from '@lib/utils/file'
+import { lstat, readFile, symlink } from 'node:fs/promises'
+import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const testSourceDir = join(process.cwd(), 'test-data')
@@ -42,8 +42,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   return {
     ...actual,
     rm: ((path: string, options?: any) => {
-      if (options?.recursive)
-        return actual.rm(path, options)
+      if (options?.recursive) return actual.rm(path, options)
       return Promise.reject(Object.assign(
         new Error(`EACCES: permission denied, unlink '${path}'`),
         { code: 'EACCES' },

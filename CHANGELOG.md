@@ -1,6 +1,12 @@
 # Changelog
 
-## 2.0.0
+## 2.1.0 - 2026-11-28
+
+### Added
+
+- 新增 Antigravity 支持
+
+## 2.0.0 - 2026-10-29
 
 ### Breaking Changes
 

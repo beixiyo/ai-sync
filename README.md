@@ -20,15 +20,15 @@
 
 ## 支持的工具
 
-- Cursor
-- Claude Code
-- CodeBuddy
-- OpenCode
-- CodeX
-- Gemini CLI
-- IFlow CLI
-- ZCode
 - Pi
+- Claude
+- CodeX
+- OpenCode
+- Cursor
+- Gemini/Antigravity
+- ZCode
+- CodeBuddy
+- IFlow
 
 ## 快速开始
 
@@ -37,6 +37,7 @@
 **遵循 Claude Code 配置规范** https://code.claude.com/docs/zh-CN/settings
 
 创建 `~/.claude` 目录，包含以下子目录：
+
 - `~/.claude/commands/` - 存放自定义命令（Markdown 格式）
 - `~/.agents/skills/` - 共享技能模块（不在 `~/.claude/` 内）
 - `~/.claude/CLAUDE.md` - 存放基础指令
@@ -99,13 +100,13 @@ export default defineConfig({
         source: '.test-cli/commands',
         format: 'markdown',
         target: '~/.test-cli/commands',
-      }
+      },
     },
     // 修改现有工具的行为：关闭 Skills 软链接模式，回退为复制
-    'cursor': {
+    cursor: {
       skills: { symlink: false },
-    }
-  }
+    },
+  },
 })
 ```
 
@@ -131,20 +132,20 @@ export default {
 
 ### 配置转换规则
 
-| 配置类型 | 转换说明 |
-|---------|--------|
-| **Commands** | Claude → Cursor/OpenCode/ZCode：直接复制<br>Claude → Gemini/IFlow：Markdown → TOML 自动转换<br>Claude → Pi：prompt template（清洗 Claude 专属 frontmatter） |
-| **Skills** | 默认从 `~/.agents/skills/` 向所选工具补建链接。正确链接直接跳过；同名文件、目录或其他链接（含断链）保留并提示，即使使用 `-y` 也不覆盖 |
-| **Instructions** | `CLAUDE.md` → 各工具指令文件：Gemini（`GEMINI.md`）、Codex/OpenCode/Cursor/IFlow/ZCode（`AGENTS.md`）、CodeBuddy（`CODEBUDDY.md`）、Pi（`~/.pi/agent/AGENTS.md`） |
-| **MCP** | Claude → Cursor/OpenCode/Gemini/IFlow/ZCode：自动格式转换<br>Claude → Pi：原生 MCP（写入 `~/.pi/agent/mcp.json`），结构一致，仅为 Figma 补 `oauth.clientName`，并保留 pi 中已设置的 `exposure`/`enabled` 等 |
-| **Settings** | Claude → CodeBuddy：直接复制<br>Claude → ZCode：仅迁移兼容的 Hooks 事件（`hooks.events` 结构自动包装） |
+| 配置类型         | 转换说明                                                                                                                                                                                                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Commands**     | Claude → Cursor/OpenCode/ZCode：直接复制<br>Claude → Gemini/IFlow：Markdown → TOML 自动转换<br>Claude → Pi：prompt template（清洗 Claude 专属 frontmatter）                                                                                                                                                  |
+| **Skills**       | 默认从 `~/.agents/skills/` 向所选工具补建链接。正确链接直接跳过；同名文件、目录或其他链接（含断链）保留并提示，即使使用 `-y` 也不覆盖                                                                                                                                                                        |
+| **Instructions** | `CLAUDE.md` → 各工具指令文件：Gemini（`GEMINI.md`）、Codex/OpenCode/Cursor/IFlow/ZCode（`AGENTS.md`）、CodeBuddy（`CODEBUDDY.md`）、Pi（`~/.pi/agent/AGENTS.md`）                                                                                                                                            |
+| **MCP**          | Claude → Cursor/OpenCode/Gemini/IFlow/ZCode：自动格式转换<br>Claude → Pi：原生 MCP（写入 `~/.pi/agent/mcp.json`），结构一致，仅为 Figma 补 `oauth.clientName`，并保留 pi 中已设置的 `exposure`/`enabled` 等<br>Claude → Antigravity CLI：写入 `~/.gemini/config/mcp_config.json`，远程地址转换为 `serverUrl` |
+| **Settings**     | Claude → CodeBuddy：直接复制<br>Claude → ZCode：仅迁移兼容的 Hooks 事件（`hooks.events` 结构自动包装）                                                                                                                                                                                                       |
 
 ### 不支持同步的配置
 
-| 配置类型 | 原因 |
-|---------|------|
+| 配置类型  | 原因                                                                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Rules** | 仅 Cursor 和 Claude Code 支持带文件作用域的 Rules 系统，其余工具均不支持，同步意义不大。可通过在子目录放置 `AGENTS.md`（如 `project/src/api/AGENTS.md`）实现类似的目录级作用域 |
-| **Hooks** | 各工具 Hooks 实现完全不同：Claude Code / Codex / Cursor 使用 JSON + Shell，OpenCode 使用 TypeScript，格式和执行机制无法统一 |
+| **Hooks** | 各工具 Hooks 实现完全不同：Claude Code / Codex / Cursor 使用 JSON + Shell，OpenCode 使用 TypeScript，格式和执行机制无法统一                                                    |
 
 ### 路径规则
 

@@ -62,10 +62,8 @@ export function parseAgentContent(content: string) {
  */
 export function extractUniversalMetadata(metadata: AgentMetadata): AgentMetadata {
   const result: AgentMetadata = {}
-  if (metadata.name)
-    result.name = metadata.name
-  if (metadata.description)
-    result.description = metadata.description
+  if (metadata.name) result.name = metadata.name
+  if (metadata.description) result.description = metadata.description
   return result
 }
 
@@ -137,8 +135,7 @@ export function convertToUniversalAgent(content: string): string {
   if (hasFrontmatter && !parseError) {
     const newMetadata = extractUniversalMetadata(metadata)
     /** 如果没有任何元数据，则不返回 Frontmatter 或保持原始格式 */
-    if (Object.keys(newMetadata).length === 0)
-      return body.trim()
+    if (Object.keys(newMetadata).length === 0) return body.trim()
     return stringifyAgentContent(newMetadata, body)
   }
 
@@ -164,11 +161,13 @@ const PI_TOOL_NAME_MAP: Record<string, string> = {
  */
 function mapPiTools(tools: unknown): string[] | undefined {
   const list = Array.isArray(tools)
-    ? tools.map(tool => String(tool))
-    : typeof tools === 'string' ? tools.split(',') : []
+    ? tools.map((tool) => String(tool))
+    : typeof tools === 'string'
+    ? tools.split(',')
+    : []
 
   const mapped = list
-    .map(tool => PI_TOOL_NAME_MAP[tool.trim().toLowerCase()])
+    .map((tool) => PI_TOOL_NAME_MAP[tool.trim().toLowerCase()])
     .filter(Boolean)
 
   return mapped.length > 0 ? [...new Set(mapped)] : undefined
@@ -179,8 +178,7 @@ function mapPiTools(tools: unknown): string[] | undefined {
  * sonnet / opus / haiku 等 Claude 别名对 pi 无意义，丢弃后子 agent 继承默认模型
  */
 function mapPiModel(model: unknown): string | undefined {
-  if (typeof model !== 'string')
-    return undefined
+  if (typeof model !== 'string') return undefined
   const trimmed = model.trim()
   return trimmed.includes('-') ? trimmed : undefined
 }
@@ -210,13 +208,10 @@ export function convertToPiAgent(content: string): string {
   if (hasFrontmatter && !parseError) {
     const newMetadata = extractUniversalMetadata(metadata)
     const tools = mapPiTools(metadata.tools)
-    if (tools)
-      newMetadata.tools = tools.join(', ')
+    if (tools) newMetadata.tools = tools.join(', ')
     const model = mapPiModel(metadata.model)
-    if (model)
-      newMetadata.model = model
-    if (Object.keys(newMetadata).length === 0)
-      return body.trim()
+    if (model) newMetadata.model = model
+    if (Object.keys(newMetadata).length === 0) return body.trim()
     return stringifyAgentContent(newMetadata, body)
   }
 

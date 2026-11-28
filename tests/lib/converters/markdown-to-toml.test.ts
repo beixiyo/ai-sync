@@ -1,15 +1,15 @@
+import TOML from '@iarna/toml'
+import { convertMarkdownToTOML } from '@lib/converters/markdown-to-toml'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import TOML from '@iarna/toml'
-import { convertMarkdownToTOML } from '@lib/converters/markdown-to-toml'
 import { afterEach, describe, expect, it } from 'vitest'
 
 describe('markdown to TOML Converter', () => {
   const tempDirectories: string[] = []
 
   afterEach(async () => {
-    await Promise.all(tempDirectories.splice(0).map(path => rm(path, { force: true, recursive: true })))
+    await Promise.all(tempDirectories.splice(0).map((path) => rm(path, { force: true, recursive: true })))
   })
 
   it('should preserve inline code while converting positional arguments', async () => {
@@ -52,8 +52,7 @@ console.log(componentName)
     await convertMarkdownToTOML(sourcePath, targetPath)
 
     const output = TOML.parse(await readFile(targetPath, 'utf-8'))
-    if (typeof output.prompt !== 'string')
-      throw new TypeError('转换结果缺少 prompt 字符串')
+    if (typeof output.prompt !== 'string') throw new TypeError('转换结果缺少 prompt 字符串')
 
     return output.prompt
   }

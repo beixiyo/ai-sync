@@ -1,7 +1,7 @@
 import type { ToolConfig, ToolKey } from '../config'
-import type { MigrateOptions, MigrationStats } from './types'
 import { fileExists, readJSONFile, readTOMLFile, writeJSONFile, writeTOMLFile } from '../utils/file'
 import { BaseMigrator } from './base'
+import type { MigrateOptions, MigrationStats } from './types'
 
 export class MCPMigrator extends BaseMigrator {
   constructor(sourceFile: string, targetTools: ToolKey[], options: MigrateOptions, tools: Record<ToolKey, ToolConfig>) {
@@ -9,8 +9,7 @@ export class MCPMigrator extends BaseMigrator {
   }
 
   async migrate(): Promise<MigrationStats> {
-    if (!(await fileExists(this.sourceDir)))
-      return { success: 0, skipped: 0, error: 0, errors: [] }
+    if (!(await fileExists(this.sourceDir))) return { success: 0, skipped: 0, error: 0, errors: [] }
     return super.migrate()
   }
 
@@ -23,8 +22,7 @@ export class MCPMigrator extends BaseMigrator {
 
       let targetConfig: any = {}
       if (await fileExists(targetPath)) {
-        if (isToml)
-          targetConfig = await readTOMLFile(targetPath)
+        if (isToml) targetConfig = await readTOMLFile(targetPath)
         else targetConfig = await readJSONFile(targetPath)
       }
 
@@ -56,8 +54,7 @@ export class MCPMigrator extends BaseMigrator {
         }
       }
 
-      if (isToml)
-        await writeTOMLFile(targetPath, targetConfig)
+      if (isToml) await writeTOMLFile(targetPath, targetConfig)
       else await writeJSONFile(targetPath, targetConfig)
 
       /** CodeBuddy 特殊处理：同时同步到 mcp.json (CodeBuddy special: also sync to mcp.json) */

@@ -53,11 +53,15 @@ export class SkillsMigrator extends BaseMigrator {
         excludeEntries: this.excludeEntries,
         legacySourceDir: this.options.legacySkillsDir,
         onSkip: (path, reason) => {
-          if (reason === 'conflict') this.logger.warn(`Skill conflict; existing entry kept: ${path}`)
+          if (reason === 'conflict') {
+            this.logger.warn(`Skill conflict; existing entry kept: ${path}`)
+          }
           else if (reason === 'reverse-source') {
             this.logger.warn(`Skill source depends on a target or legacy directory; move it to the shared source first: ${path}`)
           }
-          else this.logger.warn(`Invalid skill source; skipped: ${path}`)
+          else {
+            this.logger.warn(`Invalid skill source; skipped: ${path}`)
+          }
         },
       })
       this.sumStats(results, stats)

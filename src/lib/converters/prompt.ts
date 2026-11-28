@@ -25,17 +25,13 @@ import { parseAgentContent, stringifyAgentContent } from './agent'
 export function convertToPiPrompt(content: string): string {
   const { metadata, body, hasFrontmatter, parseError } = parseAgentContent(content)
 
-  if (!hasFrontmatter || parseError)
-    return content
+  if (!hasFrontmatter || parseError) return content
 
   const newMetadata: Record<string, string> = {}
-  if (metadata.description)
-    newMetadata.description = metadata.description
-  if (metadata['argument-hint'])
-    newMetadata['argument-hint'] = metadata['argument-hint']
+  if (metadata.description) newMetadata.description = metadata.description
+  if (metadata['argument-hint']) newMetadata['argument-hint'] = metadata['argument-hint']
 
-  if (Object.keys(newMetadata).length === 0)
-    return body.trim()
+  if (Object.keys(newMetadata).length === 0) return body.trim()
 
   return stringifyAgentContent(newMetadata, body)
 }

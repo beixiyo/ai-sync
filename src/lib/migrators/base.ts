@@ -1,7 +1,7 @@
 import type { ConfigType, ToolConfig, ToolKey } from '../config'
-import type { MigrateOptions, MigrationStats } from './types'
 import { resolveTargetPath } from '../path'
 import { logger } from '../utils/logger'
+import type { MigrateOptions, MigrationStats } from './types'
 
 /**
  * 迁移器抽象基类
