@@ -29,6 +29,7 @@ import {
   getSkillsSourcePath,
   resolveSourceDir,
 } from './lib/path'
+import { removeBrokenSymlinks } from './lib/utils/file'
 import type { MigrationResults } from './lib/utils/logger'
 import { Logger } from './lib/utils/logger'
 
@@ -303,6 +304,10 @@ async function main(): Promise<void> {
       results.errors.push(...typeResults.errors)
 
       spinner.succeed(chalk.green(`迁移 ${configType} 完成 (Migrated ${configType} successfully)`))
+
+      if (migrator instanceof SkillsMigrator) {
+        await promptRemoveBrokenSkillSymlinks(migrator)
+      }
     }
     catch (error) {
       spinner.fail(chalk.red(`迁移 ${configType} 失败 (Failed to migrate ${configType})`))
@@ -316,6 +321,48 @@ async function main(): Promise<void> {
   }
 
   logger.summary(results)
+}
+
+/**
+ * 同步 Skills 后检测目标目录中的失效软链接，并在交互终端提示是否删除
+ */
+async function promptRemoveBrokenSkillSymlinks(migrator: SkillsMigrator): Promise<void> {
+  const brokenLinks = await migrator.findBrokenSkillSymlinks()
+  if (brokenLinks.length === 0) return
+
+  console.log('')
+  console.log(chalk.yellow(`检测到 ${brokenLinks.length} 个失效的 Skill 软链接 (Found ${brokenLinks.length} broken skill symlink(s)):`))
+  for (const item of brokenLinks) {
+    console.log(chalk.dim(`  - [${item.toolName}] ${item.path} -> ${item.target}`))
+  }
+
+  /** 非交互终端不阻塞等待输入，仅列出清单提示手动处理 */
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    console.log(chalk.yellow('当前为非交互终端，已保留失效软链接，请确认后手动删除。'))
+    return
+  }
+
+  const { shouldDelete } = await inquirer.prompt<{ shouldDelete: boolean }>([
+    {
+      type: 'confirm',
+      name: 'shouldDelete',
+      message: `是否删除以上 ${brokenLinks.length} 个失效软链接？(Remove these ${brokenLinks.length} broken symlink(s)?)`,
+      default: true,
+    },
+  ])
+
+  if (!shouldDelete) {
+    console.log(chalk.dim('已保留失效软链接。(Kept broken symlinks.)'))
+    return
+  }
+
+  const cleanup = await removeBrokenSymlinks(brokenLinks.map((item) => item.path))
+  if (cleanup.removed > 0) {
+    console.log(chalk.green(`✓ 已删除 ${cleanup.removed} 个失效软链接 (Removed ${cleanup.removed} broken symlink(s))`))
+  }
+  for (const err of cleanup.errors) {
+    console.error(chalk.red(`✗ 删除失效软链接失败: ${err.file}: ${err.error}`))
+  }
 }
 
 main().catch((error) => {

@@ -11,6 +11,7 @@ import {
   copyDirectory,
   ensureDirectoryExists,
   fileExists,
+  findBrokenSymlinks,
   getMarkdownFiles,
   readFile,
   symlinkDirectory,
@@ -34,6 +35,43 @@ export class SkillsMigrator extends BaseMigrator {
     if (this.excludeEntries.some((name) => !name || name === '.' || name === '..' || /[\\\\/]/.test(name))) {
       throw new Error('skills.excludeEntries 仅支持顶级条目名称，不支持路径')
     }
+  }
+
+  /**
+   * 检测本次所选工具 Skills 目标目录中的失效软链接
+   *
+   * 仅检查使用软链接模式且与源目录不同的目标；多个工具指向同一物理目录时自动去重
+   */
+  async findBrokenSkillSymlinks(): Promise<ToolBrokenSymlink[]> {
+    const realSource = await realpath(this.sourceDir).catch(() => resolve(this.sourceDir))
+    const seenDirs = new Set<string>()
+    const found: ToolBrokenSymlink[] = []
+
+    for (const tool of this.targetTools) {
+      const skillConfig = this.tools[tool]?.skills
+      if (skillConfig?.transform || skillConfig?.symlink === false) continue
+
+      const targetDir = await this.getTargetDir(tool).catch(() => null)
+      if (!targetDir) continue
+
+      const realTarget = await realpath(targetDir).catch(() => resolve(targetDir))
+      if (realTarget === realSource || seenDirs.has(realTarget)) continue
+      seenDirs.add(realTarget)
+
+      const broken = await findBrokenSymlinks(targetDir)
+      const toolName = this.tools[tool]?.name || tool
+      for (const item of broken) {
+        found.push({
+          tool,
+          toolName,
+          name: item.name,
+          path: item.path,
+          target: item.target,
+        })
+      }
+    }
+
+    return found
   }
 
   /**
@@ -157,4 +195,13 @@ export class SkillsMigrator extends BaseMigrator {
       }
     }
   }
+}
+
+/** 单个工具目标目录下检测到的失效软链接 */
+export interface ToolBrokenSymlink {
+  tool: ToolKey
+  toolName: string
+  name: string
+  path: string
+  target: string
 }

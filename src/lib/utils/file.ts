@@ -504,6 +504,120 @@ export async function unlinkSymlinksInto(
   return result
 }
 
+const BROKEN_SYMLINK_CODES = new Set(['ENOENT', 'ELOOP', 'ENOTDIR'])
+
+function isBrokenSymlinkError(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && typeof error.code === 'string' && BROKEN_SYMLINK_CODES.has(error.code)
+}
+
+/**
+ * 扫描目标目录下的失效软链接（仅检查顶级条目）
+ *
+ * 传入 `sourceDir` 时仅返回指向该源目录内部的断链；未传时返回目录下全部断链
+ */
+export async function findBrokenSymlinks(
+  targetDir: string,
+  { excludeEntries = [], sourceDir }: FindBrokenSymlinksOptions = {},
+): Promise<BrokenSymlink[]> {
+  let entries: Dirent[]
+  try {
+    entries = await readdir(targetDir, { withFileTypes: true })
+  }
+  catch {
+    return []
+  }
+
+  const absoluteTargetDir = resolve(targetDir)
+  const realTargetDir = await realpath(absoluteTargetDir).catch(() => absoluteTargetDir)
+  const absoluteSourceDir = sourceDir
+    ? resolve(sourceDir)
+    : undefined
+  const realSourceDir = absoluteSourceDir
+    ? await realpath(absoluteSourceDir).catch(() => absoluteSourceDir)
+    : undefined
+
+  const broken: BrokenSymlink[] = []
+
+  for (const entry of entries) {
+    if (excludeEntries.includes(entry.name) || !entry.isSymbolicLink()) continue
+
+    const entryPath = join(targetDir, entry.name)
+    const isBroken = await stat(entryPath).then(
+      () => false,
+      (error: unknown) => isBrokenSymlinkError(error),
+    )
+    if (!isBroken) continue
+
+    const rawTarget = await readlink(entryPath).catch(() => null)
+    if (rawTarget === null) continue
+
+    const resolvedTarget = resolve(realTargetDir, rawTarget)
+    if (absoluteSourceDir && realSourceDir) {
+      const parentReal = await realpath(dirname(resolvedTarget)).catch(() => null)
+      const matchesSource = isInsideDirectory(resolvedTarget, realSourceDir)
+        || isInsideDirectory(resolvedTarget, absoluteSourceDir)
+        || (parentReal !== null && (
+          parentReal === realSourceDir
+          || parentReal === absoluteSourceDir
+          || isInsideDirectory(parentReal, realSourceDir)
+          || isInsideDirectory(parentReal, absoluteSourceDir)
+        ))
+      if (!matchesSource) continue
+    }
+
+    broken.push({
+      name: entry.name,
+      path: entryPath,
+      target: rawTarget,
+      resolvedTarget,
+    })
+  }
+
+  return broken
+}
+
+/**
+ * 安全删除失效软链接；删除前二次校验目标仍为断链，避免误删真实文件或已恢复的有效链接
+ */
+export async function removeBrokenSymlinks(paths: readonly string[]): Promise<RemoveBrokenSymlinksResult> {
+  const result: RemoveBrokenSymlinksResult = { removed: 0, skipped: 0, errors: [] }
+
+  for (const targetPath of paths) {
+    try {
+      const linkStat = await lstat(targetPath).catch((error: unknown) => {
+        if (isFileError(error, 'ENOENT')) return null
+        throw error
+      })
+      if (!linkStat || !linkStat.isSymbolicLink()) {
+        result.skipped++
+        continue
+      }
+
+      const stillBroken = await stat(targetPath).then(
+        () => false,
+        (error: unknown) => isBrokenSymlinkError(error),
+      )
+      if (!stillBroken) {
+        result.skipped++
+        continue
+      }
+
+      await rm(targetPath, { force: true })
+      result.removed++
+    }
+    catch (error) {
+      result.errors.push({
+        file: targetPath,
+        error: error instanceof Error
+          ? error.message
+          : 'Unknown error',
+      })
+    }
+  }
+
+  return result
+}
+
 /**
  * 获取 Markdown 文件列表（仅顶级文件，不递归目录）
  */
@@ -686,6 +800,37 @@ export interface CopyDirectoryResults {
   success: number
   skipped: number
   error: number
+  errors: MigrationError[]
+}
+
+/** 扫描到的失效软链接信息 */
+export interface BrokenSymlink {
+  /** 链接文件名 */
+  name: string
+  /** 链接自身路径 */
+  path: string
+  /** readlink 读到的原始目标 */
+  target: string
+  /** 解析后的绝对目标路径 */
+  resolvedTarget: string
+}
+
+/** 扫描失效软链接选项 */
+export interface FindBrokenSymlinksOptions extends DirectoryFilterOptions {
+  /**
+   * 仅匹配指向该源目录内部的断链；未指定时扫描目标目录下全部断链
+   * @default undefined
+   */
+  sourceDir?: string
+}
+
+/** 清理失效软链接的结果统计 */
+export interface RemoveBrokenSymlinksResult {
+  /** 成功删除的断链数量 */
+  removed: number
+  /** 已不存在、已恢复有效或非软链接而跳过的数量 */
+  skipped: number
+  /** 删除失败的条目及错误 */
   errors: MigrationError[]
 }
 
